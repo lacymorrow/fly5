@@ -47,3 +47,11 @@ describe('allowRequest', () => {
     expect(allowRequest('1.1.1.1', t + 60 * 60 * 1000 + 10)).toBe(true);
   });
 });
+
+describe('health probe payloads (Lifeboard ABUSE_PROBES)', () => {
+  it('bot rejects, honeypot drops, ordinary allows', () => {
+    expect(assessSubmission({ name: 'Nquz Zusbir', message: '5115115958' }).action).toBe('reject');
+    expect(assessSubmission({ name: 'Dana', message: 'A real sounding message', website: 'http://spam.example' }).action).toBe('drop');
+    expect(assessSubmission({ name: 'Dana Whitfield', message: 'Is there a team tier?' }).action).toBe('allow');
+  });
+});
