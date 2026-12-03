@@ -1,5 +1,10 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 
+import { allowRequest, assessSubmission, clientIp } from '../../utils/contact-abuse-guard';
+
+const escapeHtml = (value: unknown): string =>
+  String(value ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   if (req.method !== 'POST') {
     return res.status(405).json({ message: 'Method not allowed' });
@@ -9,7 +14,14 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     return res.status(503).json({ message: 'Email service is not configured.' });
   }
 
-  const { name, email, tel, message } = req.body;
+  const body = req.body ?? {};
+  const { name, email, tel, message } = body;
+
+  const verdict = assessSubmission(body);
+  if (verdict.action === 'drop') {
+    // Honeypot: report success, send nothing.
+    return res.status(200).json({ message: 'Your message was sent, thanks for reaching out!' });
+  }
 
   if (!name) {
     return res.status(422).json({ error: 'Please provide your name' });
@@ -19,6 +31,14 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   }
   if (!message) {
     return res.status(422).json({ error: 'Tell us something, like "I want to know more"' });
+  }
+  if (verdict.action === 'reject') {
+    return res.status(422).json({ error: verdict.message });
+  }
+  if (!allowRequest(clientIp(req.headers['x-forwarded-for'], req.socket?.remoteAddress))) {
+    return res.status(429).json({
+      error: "You've sent several messages already. Please try again in an hour.",
+    });
   }
 
   try {
@@ -32,14 +52,14 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
         from: 'FLY5 <noreply@shipkit.io>',
         to: process.env.RECEIVING_EMAIL || 'gojukebox@gmail.com',
         reply_to: email || undefined,
-        subject: `[FLY5] New message from ${name}`,
+        subject: `[FLY5] New message from ${String(name).replace(/[\r\n]+/g, ' ')}`,
         html: `
           <h2>New contact from FLY5</h2>
-          <p><b>Name:</b> ${name}</p>
-          ${email ? `<p><b>Email:</b> ${email}</p>` : ''}
-          ${tel ? `<p><b>Phone:</b> ${tel}</p>` : ''}
+          <p><b>Name:</b> ${escapeHtml(name)}</p>
+          ${email ? `<p><b>Email:</b> ${escapeHtml(email)}</p>` : ''}
+          ${tel ? `<p><b>Phone:</b> ${escapeHtml(tel)}</p>` : ''}
           <p><b>Message:</b></p>
-          <p>${message}</p>
+          <p>${escapeHtml(message)}</p>
         `,
       }),
     });

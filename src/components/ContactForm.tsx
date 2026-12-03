@@ -12,6 +12,7 @@ interface StateType {
   email: string;
   tel: string;
   message: string;
+  website: string;
 }
 
 const ContactForm = () => {
@@ -28,6 +29,7 @@ const ContactForm = () => {
       email: '',
       tel: '',
       message: '',
+      website: '',
     },
   );
 
@@ -50,6 +52,7 @@ const ContactForm = () => {
         email: state.email,
         tel: state.tel,
         message: state.message,
+        website: state.website,
       }),
       headers: {
         'Content-Type': 'application/json',
@@ -58,7 +61,7 @@ const ContactForm = () => {
     })
       .then((response) => {
         // If success or validation error
-        if (response.status >= 200 && response.status < 300) {
+        if (response.status >= 200 && response.status < 500) {
           return response.json();
         }
         throw Error(response.statusText);
@@ -152,6 +155,18 @@ const ContactForm = () => {
           onChange={handleChange}
         />
       </InputGroup>
+      {/* Honeypot (LAC-6012): hidden from people and assistive tech, bots fill it. */}
+      <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px' }}>
+        <label htmlFor="website">Leave this field empty</label>
+        <input
+          id="website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          onChange={handleChange}
+        />
+      </div>
       <button
         type="submit"
         className="mt-12 py-6 bg-white text-black font-bold text-xl"
