@@ -19,7 +19,9 @@ const ProjectLightbox = ({ project, onClose }: ProjectLightboxProps) => {
   closeRef.current = onClose;
   const reducedMotion = useReducedMotion();
   const touchStartX = useRef(0);
-  const closeTimerRef = useRef<ReturnType<typeof setTimeout>>();
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
 
   useEffect(() => {
     setActiveImage(0);
