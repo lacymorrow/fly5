@@ -23,7 +23,7 @@
     "react": "^19.3.1",
     "react-blurhash": "^0.3.0",
     "react-dom": "^19.3.1",
-    "sharp": "^0.35.3",
+    "sharp": "^0.35.5",
     "tailwindcss": "^3.4.17"
   },
   "devDependencies": {
