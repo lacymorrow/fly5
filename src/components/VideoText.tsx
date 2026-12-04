@@ -1,6 +1,5 @@
 import React, {
   ReactNode,
-  Reducer,
   useEffect,
   useMemo,
   useReducer,
@@ -36,8 +35,11 @@ const VideoText = (props: {
   const sources = useMemo(() => (typeof src === 'string' ? [src] : src), [src]);
 
   const videoEl: any = useRef(null);
-  const [state, setState] = useReducer<Reducer<StateType, Partial<StateType>>>(
-    (currentState, newState) => ({ ...currentState, ...newState }),
+  const [state, setState] = useReducer(
+    (currentState: StateType, newState: Partial<StateType>) => ({
+      ...currentState,
+      ...newState,
+    }),
     {
       active: false,
       interactive: false,

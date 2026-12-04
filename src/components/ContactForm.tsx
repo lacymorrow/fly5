@@ -1,4 +1,4 @@
-import { Reducer, useReducer, useState } from 'react';
+import { useReducer, useState } from 'react';
 
 import {
   FormStyled,
@@ -22,8 +22,11 @@ const ContactForm = () => {
     error: false,
   });
 
-  const [state, setState] = useReducer<Reducer<StateType, Partial<StateType>>>(
-    (currentState, newState) => ({ ...currentState, ...newState }),
+  const [state, setState] = useReducer(
+    (currentState: StateType, newState: Partial<StateType>) => ({
+      ...currentState,
+      ...newState,
+    }),
     {
       name: '',
       email: '',
