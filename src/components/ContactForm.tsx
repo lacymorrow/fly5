@@ -1,4 +1,4 @@
-import { useReducer, useState } from 'react';
+import { type ChangeEvent, type FormEvent, useEffect, useReducer, useRef, useState } from 'react';
 
 import {
   FormStyled,
@@ -17,6 +17,12 @@ interface StateType {
 
 const ContactForm = () => {
   const [active, setActive] = useState(false);
+  // Dwell time is one of the mail service's bot signals (LAC-9922). Set on mount, not at render,
+  // so a server-rendered timestamp never leaks into the measurement.
+  const mountedAt = useRef(0);
+  useEffect(() => {
+    mountedAt.current = Date.now();
+  }, []);
   const [status, setStatus] = useState({
     message: '',
     error: false,
@@ -36,7 +42,7 @@ const ContactForm = () => {
     },
   );
 
-  const handleChange = (event: any) => {
+  const handleChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = event.target;
     setState({ [name]: value });
 
@@ -46,7 +52,7 @@ const ContactForm = () => {
     // }));
   };
 
-  const postForm = async (event: any) => {
+  const postForm = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const result = await fetch('/api/send-email', {
@@ -56,6 +62,7 @@ const ContactForm = () => {
         tel: state.tel,
         message: state.message,
         website: state.website,
+        timeOnPageMs: mountedAt.current ? Date.now() - mountedAt.current : 0,
       }),
       headers: {
         'Content-Type': 'application/json',
@@ -63,11 +70,11 @@ const ContactForm = () => {
       method: 'POST',
     })
       .then((response) => {
-        // If success or validation error
-        if (response.status >= 200 && response.status < 500) {
-          return response.json();
-        }
-        throw Error(response.statusText);
+        // Every answer from our route carries a visitor-safe body, including a 502 when the mail
+        // service refused, so read it whatever the status. Only a non-JSON answer is unexpected.
+        return response.json().catch(() => {
+          throw Error(response.statusText);
+        });
       })
       .catch((error) => {
         console.error('[sendmail] Error sending mail: ', error);
